@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Analytics & Attendance AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-slate-50 text-slate-800 font-inter h-screen flex overflow-hidden">
+
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col shadow-sm z-20">
+        <div class="p-6 border-b border-slate-100">
+            <h1 class="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+                Hr.AI
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">Attendance Intelligence</p>
+        </div>
+
+        <div class="p-4 flex-1 overflow-y-auto">
+            <form id="uploadForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">Attendance Files</label>
+                    <div class="relative group">
+                        <input type="file" name="attendance_files" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" id="attInput">
+                        <div class="border-2 border-dashed border-slate-300 rounded-lg p-3 text-center group-hover:border-indigo-500 transition-colors">
+                            <i class="fa-solid fa-cloud-arrow-up text-slate-400"></i>
+                            <span class="text-xs block text-slate-500 mt-1" id="attLabel">Select Files</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">Shift Schedule</label>
+                    <div class="relative group">
+                        <input type="file" name="shift_files" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" id="shiftInput">
+                        <div class="border-2 border-dashed border-slate-300 rounded-lg p-3 text-center group-hover:border-indigo-500 transition-colors">
+                            <i class="fa-solid fa-calendar text-slate-400"></i>
+                            <span class="text-xs block text-slate-500 mt-1" id="shiftLabel">Select Files</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="processBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded-lg shadow-md transition-all transform active:scale-95 flex justify-center items-center gap-2">
+                    <span id="btnText">Process Data</span>
+                    <i id="btnSpinner" class="fa-solid fa-circle-notch fa-spin hidden"></i>
+                </button>
+            </form>
+
+            <div class="mt-8">
+                <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">Global Filters</label>
+                <select id="globalDept" class="w-full p-2 text-sm border border-slate-300 rounded-md focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <option value="All Departments">All Departments</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-100">
+             <button onclick="resetData()" class="w-full text-red-500 hover:bg-red-50 py-2 rounded-md text-sm font-medium transition-colors">
+                <i class="fa-solid fa-trash-can mr-2"></i> Reset Session
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col relative overflow-hidden">
+        
+        <header class="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm z-10">
+            <nav class="flex space-x-1 bg-slate-100 p-1 rounded-lg" id="tabContainer">
+                <button onclick="switchTab('late')" class="tab-btn active" data-tab="late">
+                    <i class="fa-solid fa-clock mr-2"></i>Late Analysis
+                </button>
+                <button onclick="switchTab('summary')" class="tab-btn" data-tab="summary">
+                    <i class="fa-solid fa-users mr-2"></i>Summary
+                </button>
+                <button onclick="switchTab('schedule')" class="tab-btn" data-tab="schedule">
+                    <i class="fa-solid fa-calendar-check mr-2"></i>Schedule
+                </button>
+                <button onclick="switchTab('detail')" class="tab-btn" data-tab="detail">
+                    <i class="fa-solid fa-list mr-2"></i>Detailed
+                </button>
+                <button onclick="switchTab('ai')" class="tab-btn text-indigo-600" data-tab="ai">
+                    <i class="fa-solid fa-robot mr-2"></i>AI Analyst
+                </button>
+            </nav>
+        </header>
+
+        <div id="mainContent" class="flex-1 overflow-y-auto p-6 relative">
+            
+            <div id="emptyState" class="flex flex-col items-center justify-center h-full text-slate-400">
+                <i class="fa-solid fa-chart-pie text-6xl mb-4 text-slate-200"></i>
+                <h2 class="text-xl font-semibold text-slate-500">No Data Processed</h2>
+                <p class="text-sm">Upload attendance and shift files to begin analysis.</p>
+            </div>
+
+            <div id="contentArea" class="hidden h-full">
+                <div id="metricsBar" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    </div>
+
+                <div id="tabInject" class="animate-fade-in h-full"></div>
+            </div>
+            
+            <div id="aiChatContainer" class="hidden h-full flex flex-col">
+                <div id="chatHistory" class="flex-1 overflow-y-auto p-4 space-y-4 bg-white rounded-xl shadow-sm border border-slate-200 mb-4">
+                    <div class="flex gap-3">
+                        <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600"><i class="fa-solid fa-robot"></i></div>
+                        <div class="bg-slate-100 p-3 rounded-r-xl rounded-bl-xl text-sm max-w-[80%]">
+                            Hello! I have analyzed your attendance data. Ask me about latecomers, compliance rates, or specific employee records.
+                        </div>
+                    </div>
+                </div>
+                <div class="relative">
+                    <input type="text" id="chatInput" placeholder="Ask about attendance patterns..." class="w-full p-4 pr-12 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none shadow-sm">
+                    <button onclick="sendChatMessage()" class="absolute right-3 top-3 w-10 h-10 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

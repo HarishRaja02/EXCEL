@@ -1,0 +1,135 @@
+<div class="ai-tab-container">
+    <div class="ai-sidebar">
+        <h4><i class="fa-solid fa-lightbulb"></i> Suggested Queries</h4>
+        <div class="suggestion-chips">
+            <button onclick="fillChat('Who was late more than 15 minutes?')">Late > 15m</button>
+            <button onclick="fillChat('Who was absent today?')">Absent List</button>
+            <button onclick="fillChat('Show shift mismatch employees')">Shift Mismatches</button>
+            <button onclick="fillChat('Give me a department wise attendance summary')">Dept Summary</button>
+            <button onclick="fillChat('List employees present in Morning shift but late')">Late Morning</button>
+        </div>
+        
+        <div class="ai-status">
+            <small>Model: Llama-3-70b-versatile</small><br>
+            <small>Context: GraphRAG Active</small>
+        </div>
+    </div>
+
+    <div class="ai-main-chat">
+        <div id="tab-chat-history" class="chat-history-large">
+            <div class="chat-bubble bot">
+                <div class="bot-icon"><i class="fa-solid fa-robot"></i></div>
+                <div class="bubble-content">
+                    Hello! I have full access to the processed attendance and shift data. 
+                    Ask me anything about lateness, patterns, or specific employee records.
+                </div>
+            </div>
+        </div>
+        
+        <div class="chat-input-large">
+            <input type="text" id="tab-chat-input" placeholder="Ask a question about the data..." onkeypress="handleTabChatEnter(event)">
+            <button onclick="sendTabChat()" id="tab-send-btn"><i class="fa-solid fa-paper-plane"></i> Send</button>
+            <button onclick="clearTabChat()" class="btn-clear"><i class="fa-solid fa-trash"></i></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function fillChat(text) {
+        document.getElementById('tab-chat-input').value = text;
+        sendTabChat();
+    }
+
+    function handleTabChatEnter(e) {
+        if (e.key === 'Enter') sendTabChat();
+    }
+
+    function clearTabChat() {
+        document.getElementById('tab-chat-history').innerHTML = '';
+    }
+
+    async function sendTabChat() {
+        const input = document.getElementById('tab-chat-input');
+        const msg = input.value.trim();
+        if (!msg) return;
+
+        const history = document.getElementById('tab-chat-history');
+        
+        // User Bubble
+        history.innerHTML += `
+            <div class="chat-bubble user">
+                <div class="bubble-content">${msg}</div>
+                <div class="user-icon"><i class="fa-solid fa-user"></i></div>
+            </div>`;
+        
+        input.value = '';
+        history.scrollTop = history.scrollHeight;
+
+        // Spinner
+        const loaderId = 'loader-' + Date.now();
+        history.innerHTML += `
+            <div id="${loaderId}" class="chat-bubble bot">
+                <div class="bot-icon"><i class="fa-solid fa-robot"></i></div>
+                <div class="bubble-content"><i class="fa-solid fa-spinner fa-spin"></i> Analyzing Graph...</div>
+            </div>`;
+
+        try {
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ message: msg })
+            });
+            const data = await response.json();
+            
+            document.getElementById(loaderId).remove();
+            
+            // Bot Response (Process Markdown)
+            let cleanResponse = data.response
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+
+            history.innerHTML += `
+                <div class="chat-bubble bot">
+                    <div class="bot-icon"><i class="fa-solid fa-robot"></i></div>
+                    <div class="bubble-content">${cleanResponse}</div>
+                </div>`;
+            
+            history.scrollTop = history.scrollHeight;
+        } catch (e) {
+            document.getElementById(loaderId).innerHTML = '<div class="bubble-content text-red">Error connecting to AI.</div>';
+        }
+    }
+</script>
+
+<style>
+    /* Specific styles for the Tabbed Chat version */
+    .ai-tab-container { display: flex; height: 600px; gap: 20px; }
+    .ai-sidebar { width: 200px; border-right: 1px solid #E2E8F0; padding-right: 20px; display: flex; flex-direction: column; gap: 15px; }
+    .suggestion-chips { display: flex; flex-direction: column; gap: 10px; }
+    .suggestion-chips button { 
+        background: #F1F5F9; border: 1px solid #CBD5E1; padding: 10px; border-radius: 6px; 
+        text-align: left; cursor: pointer; font-size: 0.85rem; transition: 0.2s;
+    }
+    .suggestion-chips button:hover { background: #E2E8F0; color: #2563EB; }
+    
+    .ai-main-chat { flex: 1; display: flex; flex-direction: column; background: #FAFAFA; border-radius: 8px; border: 1px solid #E2E8F0; }
+    .chat-history-large { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+    
+    .chat-bubble { display: flex; gap: 15px; max-width: 80%; }
+    .chat-bubble.user { align-self: flex-end; flex-direction: row-reverse; }
+    .chat-bubble.bot { align-self: flex-start; }
+    
+    .bubble-content { padding: 15px; border-radius: 12px; line-height: 1.5; font-size: 0.95rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .user .bubble-content { background: #2563EB; color: white; border-top-right-radius: 2px; }
+    .bot .bubble-content { background: white; border: 1px solid #E2E8F0; color: #334155; border-top-left-radius: 2px; }
+    
+    .bot-icon, .user-icon { width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; flex-shrink: 0; }
+    .bot-icon { background: #8B5CF6; }
+    .user-icon { background: #64748B; }
+    
+    .chat-input-large { padding: 20px; border-top: 1px solid #E2E8F0; background: white; display: flex; gap: 10px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;}
+    .chat-input-large input { flex: 1; padding: 12px; border: 1px solid #CBD5E1; border-radius: 6px; outline: none; }
+    .chat-input-large input:focus { border-color: #2563EB; }
+    #tab-send-btn { background: #2563EB; color: white; border: none; padding: 0 20px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .btn-clear { background: transparent; color: #EF4444; border: 1px solid #EF4444; padding: 0 15px; border-radius: 6px; cursor: pointer; }
+</style>

@@ -1,0 +1,32 @@
+<div class="space-y-6">
+    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <label class="font-bold text-sm text-slate-600 mr-2">Select Month:</label>
+        <select id="summaryMonth" class="p-2 border rounded-md" onchange="loadTabContent('summary', {month: this.value})">
+            {% for m in months %}
+            <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+             {% if graph %}
+            <h3 class="text-lg font-bold text-slate-700 mb-4 text-center">Attendance Issues Leaderboard</h3>
+            <img src="data:image/png;base64,{{ graph }}" class="max-w-full h-auto mx-auto rounded-lg">
+            {% else %}
+            <div class="flex items-center justify-center h-full text-slate-400">No issues to display</div>
+            {% endif %}
+        </div>
+
+        <div class="bg-indigo-50 p-6 rounded-xl border border-indigo-100">
+            <h3 class="text-indigo-900 font-bold mb-2">Summary Insights</h3>
+            <p class="text-indigo-700 text-sm mb-4">
+                This dashboard highlights employees with recurring missing punches or tailgating events for {{ selected_month }}.
+            </p>
+            <ul class="list-disc list-inside text-sm text-indigo-800 space-y-2">
+                <li><span class="font-semibold">Missing Out:</span> Employee forgot to punch out.</li>
+                <li><span class="font-semibold">Tailgating:</span> Consecutive INs or OUTs detected.</li>
+            </ul>
+        </div>
+    </div>
+</div>
